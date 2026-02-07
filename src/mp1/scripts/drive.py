@@ -3,6 +3,8 @@ import os
 from pynput import keyboard
 import torch
 import rich
+import numpy as np
+import cv2
 
 import rclpy
 from rclpy.node import Node
@@ -12,6 +14,8 @@ from tf2_ros.transform_listener import TransformListener
 from sensor_msgs.msg import Image
 from cv_bridge import CvBridge
 from ackermann_msgs.msg import AckermannDrive
+from rclpy.qos import QoSProfile, HistoryPolicy, ReliabilityPolicy
+from rclpy.parameter import Parameter
 
 from dataset import CaptureDataset
 from model_utils import load_model, inference
@@ -20,6 +24,9 @@ from model_utils import load_model, inference
 class DriveControl(Node):
     def __init__(self, args) -> None:
         super().__init__("DriveControl")
+
+        sim_time_param = Parameter('use_sim_time', Parameter.Type.BOOL, True)
+        self.set_parameters([sim_time_param])
 
         self._world_tf = args.world_tf
         self._cap_tf = args.cap_tf
@@ -31,14 +38,24 @@ class DriveControl(Node):
         self._cv_bridge = CvBridge()
         self._max_speed = args.max_speed
         self._max_steer = args.max_steer
-        self._dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-        try:
-            self._model = load_model()
-            if self._model is not None:
-                self._model = self._model.to(self._dev)
-                rich.print("[green]loaded SimpleEnet :o")
-        except Exception as e:
-            self.get_logger().error(f"could not load SimpleEnet model x_X: {e}")
+        if args.run_model:
+            self._dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+            try:
+                self._model = load_model()
+                if self._model is not None:
+                    self._model = self._model.to(self._dev)
+                    rich.print("[green]loaded SimpleEnet :o")
+            except Exception as e:
+                self.get_logger().error(f"could not load SimpleEnet model x_X: {e}")
+        else:
+            self._model = None
+
+        streaming_qos = QoSProfile(
+            history=HistoryPolicy.KEEP_LAST,
+            depth=1,
+            # Best Effort is typically paired with Depth 1 for streaming
+            reliability=ReliabilityPolicy.RELIABLE 
+        )
 
         self._mask_pub = self.create_publisher(
             Image,
@@ -54,7 +71,7 @@ class DriveControl(Node):
         self._drive_pub = self.create_publisher(
             AckermannDrive,
             args.ackermann_topic,
-            10
+            streaming_qos
         )
         self.create_timer(1/50, self._timer_callback)
 
@@ -86,6 +103,8 @@ class DriveControl(Node):
     def _on_press(self, key):
         try:
             c = key.char
+            if c is None:
+                return
         except:
             return
         if c in "wasd":
@@ -100,6 +119,8 @@ class DriveControl(Node):
     def _on_release(self, key):
         try:
             c = key.char
+            if c is None:
+                return
         except:
             return
         if c in "wasd":
@@ -110,8 +131,6 @@ class DriveControl(Node):
         if self._model is not None:
             image = self._cv_bridge.imgmsg_to_cv2(self._image_msg, "bgr8")
             mask = inference(self._model, image, self._dev)
-            import numpy as np
-            import cv2
             m = mask.astype(np.uint8) * 255
             msg = self._cv_bridge.cv2_to_imgmsg(m, "mono8")
             self._mask_pub.publish(msg)
@@ -209,6 +228,10 @@ def main():
         "--mask_topic",
         default="/lane_mask",
         help="publishing topic of lane line mask"
+    )
+    parser.add_argument(
+        "--run_model",
+        default=False
     )
     args = parser.parse_args()
 

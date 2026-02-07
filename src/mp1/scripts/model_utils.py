@@ -3,17 +3,15 @@ import numpy as np
 import cv2
 from simple_enet import SimpleENet
 
-# 1. DO NOT CHANGE ANY FUNCTION HEADERS
-# 2. YOU MUST FILL OUT BOTH FUNCTIONS
 
+##### YOUR CODE STARTS HERE #####
+# DO NOT CHANGE ANY FUNCTION HEADERS
 
+# load your best model
 def load_model() -> SimpleENet:
-    # load your best model
-    ##### YOUR CODE STARTS HERE #####
-
-    model = None
-
-    ##### YOUR CODE ENDS HERE #####
+    path_to_your_model = "data/FILL_THIS_OUT"
+    model = SimpleENet()
+    model.load_state_dict(torch.load(path_to_your_model, weights_only=True))
     return model
 
 def inference(model: SimpleENet, image: np.ndarray, device: str) -> np.ndarray:
@@ -29,11 +27,8 @@ def inference(model: SimpleENet, image: np.ndarray, device: str) -> np.ndarray:
     :return: binary lane-segmented image
     :rtype: ndarray
     """
-    ##### YOUR CODE STARTS HERE #####
-
-    mask = None
-    
-    ##### YOUR CODE ENDS HERE #####
-    return mask
+    pred = None
+    return pred
 
 
+##### YOUR CODE ENDS HERE #####

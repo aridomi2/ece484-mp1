@@ -17,12 +17,11 @@ from simple_enet import SimpleENet
 
 ##### YOUR CODE STARTS HERE #####
 
-
 BATCH_SIZE = 
 LR = 
 EPOCHS = 
 TRAIN_VAL_SPLIT = 
-CHECKPOINT_EVERY = 
+CHECKPOINT_EVERY =  # epochs
 
 def loss_fn(y, yp):
     """
@@ -31,7 +30,7 @@ def loss_fn(y, yp):
     :param y: torch.Tensor [B, H, W]
     :param yp: torch.Tensor [B, num_classes, H, W]
     """
-    return None
+    raise NotImplementedError("FILL THIS OUT")
 
 
 ##### YOUR CODE ENDS HERE #####
